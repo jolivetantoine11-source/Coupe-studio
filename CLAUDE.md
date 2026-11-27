@@ -4,6 +4,8 @@
 
 **Règle de réponse (demande d'Antoine du 20 novembre)** : chaque réponse à Antoine se termine par le lien du site : https://jolivetantoine11-source.github.io/Coupe-studio/
 
+Mise à jour « 2 photos » (27 novembre) : Diagnostic · Photo en pied (facultative, case d'accord en tête), puis Photo du visage ; les 2 photos partent dans le même pré-diagnostic et dans les propositions ; le style se lit sur la photo en pied (sections 4, 4.1b, 12 ; PROMPTS.md, 0 et 0b).
+
 Mise à jour « 3 appels par client » (19 novembre) : les propositions de l'IA donnent aussi un verdict de faisabilité, qui préremplit l'étape Diagnostic de Résultat tant que la coupe ne change pas ; textes portés à 120 par jour et par code (sections 4.2b, 4.8, 12, 14 ; PROMPTS.md, 0b).
 
 Mise à jour « Diagnostic d'abord », étape 3 (19 novembre) : nouvel écran « Diagnostic · Propositions » (3 coupes de l'IA, du catalogue ou non, ou à défaut les conseils de l'appli ; choisir, valider, Variantes / Croquis / Essayer sur le client). Le parcours « Diagnostic d'abord » est complet (sections 4, 11, 12, 14 ; PROMPTS.md, 0b).
@@ -81,7 +83,8 @@ Parcours actuel :
 
 ```
 Accueil
-  → Diagnostic · Photo (bouton « Passer » possible)
+  → Diagnostic · Photo en pied (facultative, « Passer »)
+  → Diagnostic · Photo du visage (« Passer » possible)
   → Diagnostic · Questions
   → Diagnostic · Propositions
       • « Valider ce choix », puis « Variantes » → Réglages (coupe choisie) → Résultat
@@ -107,15 +110,22 @@ Depuis Réglages, le lien « Ajouter des caractéristiques » ouvre le Catalogue
 - Choix du mode : Barber / Salon. Le mode fixe le thème (`barber` ou `salon`) et le catalogue. Avant tout choix, thème `neutre`. Retoucher le mode actif le retire.
 - Le mode choisi est mémorisé (localStorage).
 - « Mes coupes personnalisées » : les coupes enregistrées, la plus récente en haut. En toucher une la recharge et ouvre Réglages (ou le Catalogue personnalisé si elle n'a pas de coupe de départ).
-- Bouton principal : « Commencer » (« Continuer » si un client est en cours) vers Diagnostic · Photo.
+- Bouton principal : « Commencer » (« Continuer » si un client est en cours) vers Diagnostic · Photo en pied.
 - Bouton secondaire : « Nouveau client ».
 
-### 4.1b Diagnostic · Photo (étape 1 du parcours « Diagnostic d'abord », 19 novembre)
+### 4.1a Diagnostic · Photo en pied (27 novembre)
+- Libellé « Diagnostic », titre « Photo en pied », sous-titre « Debout, avant la cape. Facultative : elle aide à lire son style. ».
+- Si le Worker est réglé : la case d'accord, au pluriel (« Le client accepte que ses photos soient envoyées à Google pour l'essai. »), en haut de l'écran, avant toute photo.
+- Bouton principal « Prendre la photo », puis « Continuer » (écran visage) ; « Changer la photo » ; bouton secondaire « Passer » (écran visage).
+- Photo réduite à 1024 px, en mémoire seulement. Elle sert au style (pré-diagnostic et propositions), jamais à Résultat. « Nouveau client » l'efface et ramène à cet écran.
+- **Une seule case d'accord** (un seul accord, `v2.consentement`) : sur cet écran ; si elle n'y a pas été cochée (« Passer », ou photo prise sans cocher), elle s'affiche sur l'écran visage. Décidé en arrivant sur l'écran visage : la cocher ne la fait pas disparaître.
+
+### 4.1b Diagnostic · Photo du visage (étape 1 du parcours « Diagnostic d'abord », 19 novembre ; titre « Photo du visage » depuis le 27 novembre)
 - Libellé « Diagnostic » au-dessus du titre « Photo du client », consigne photo en sous-titre.
 - Bouton principal : « Prendre la photo » (appareil photo ou galerie), puis « Continuer ». Bouton secondaire : « Passer ». « Changer la photo » une fois la photo prise.
 - Photo réduite à 1024 px, gardée en mémoire seulement. C'est la même photo qui sert ensuite à Résultat (V2) : pas de 2e prise.
 - Si le Worker est réglé : case d'accord « Le client accepte que sa photo soit envoyée à Google pour l'essai. » (déplacée depuis la carte V2 de Résultat), et champ « Code d'accès du salon » seulement s'il n'est pas déjà enregistré (ou s'il vient d'être refusé). Une fois affiché, le champ reste là pendant la saisie et la correction (photo prise, case cochée, lettres effacées), jusqu'à ce que le Worker accepte le code ou qu'on quitte l'écran (correction du 19 novembre : il disparaissait à la première lettre).
-- « Continuer » avec photo, Worker, code et accord : pré-diagnostic (PROMPTS.md, 0) envoyé à `/texte` avec `json: true`. Le JSON reçu remplit `etat.profil` (texture, visage, front, longueur, lunettes, plus peau, yeux, style, remarque). « long » devient « allonge », « fins » n'est gardé qu'en salon, une valeur absente, `null` ou inconnue ne change rien. Les règles (densité, chauve, avertissements…) ne changent pas : elles lisent ce profil comme si le coiffeur avait répondu. Une même photo n'est analysée qu'une fois.
+- « Continuer » avec photo, Worker, code et accord : pré-diagnostic (PROMPTS.md, 0) envoyé à `/texte` avec `json: true`, avec la photo du visage (image 1) puis la photo en pied (image 2) si elle existe ; le style se lit sur la photo en pied, ou sur le visage sans elle. Les 2 photos sont analysées une seule fois ; une nouvelle photo (visage ou en pied) relance l'analyse. Sans photo du visage, pas de pré-diagnostic. Le JSON reçu remplit `etat.profil` (texture, visage, front, longueur, lunettes, plus peau, yeux, style, remarque). « long » devient « allonge », « fins » n'est gardé qu'en salon, une valeur absente, `null` ou inconnue ne change rien. Les règles (densité, chauve, avertissements…) ne changent pas : elles lisent ce profil comme si le coiffeur avait répondu. Une même photo n'est analysée qu'une fois.
 - Pendant l'analyse : « Analyse en cours… » et une légende. « Passer » abandonne l'analyse.
 - Erreur (code refusé, limite du jour, Google saturé, réponse illisible…) : message en français dans la page, suivi de « Touche « Continuer » pour réessayer, ou « Passer ». » ; on reste sur l'écran.
 - Sans Worker, ou avec « Passer » : pas d'IA, le profil se remplit à la main.
@@ -135,7 +145,7 @@ Depuis Réglages, le lien « Ajouter des caractéristiques » ouvre le Catalogue
 
 ### 4.2b Diagnostic · Propositions (étape 3, 19 novembre)
 - Libellé « Diagnostic », titre « Propositions », sous-titre « 3 coupes pour ce client. Choisis-en une. ».
-- **Avec le Worker et le code** : prompt « propositions » (PROMPTS.md, 0b) envoyé à `/texte` avec `json: true` et `recherche: true` (recherche web de Gemini). La photo du client part seulement si l'accord est coché. Pendant la demande : « Recherche des propositions… Cela peut prendre 30 secondes. », pas de cartes, « Valider ce choix » ne fait rien.
+- **Avec le Worker et le code** : prompt « propositions » (PROMPTS.md, 0b) envoyé à `/texte` avec `json: true` et `recherche: true` (recherche web de Gemini). Les photos partent seulement si l'accord est coché : le visage (image 1), puis la photo en pied (image 2) s'il y en a une ; sans photo du visage, aucune photo. Pendant la demande : « Recherche des propositions… Cela peut prendre 30 secondes. », pas de cartes, « Valider ce choix » ne fait rien.
 - **Réponse de l'IA** : 3 objets `{ id, nom, ligne, description_en, pourquoi }`. Un `id` du catalogue du mode garde le nom et la ligne du catalogue et le « pourquoi » de l'IA ; `id: null` avec nom et description anglaise devient une coupe hors catalogue (badge « Hors catalogue »), gérée comme une coupe ajoutée (`perso`, mode de l'accueil ou de la fiche), sans être ajoutée au catalogue du téléphone. Un id inventé, une coupe incomplète ou un doublon sont écartés ; tête chauve ou rasée : seules les coupes du catalogue sans longueur (buzz cut) sont gardées. Il manque des coupes : complétées par les conseils de l'appli.
 - **Sans Worker, ou en cas d'erreur, de quota ou de réponse illisible** : les 3 coupes conseillées par les règles de l'appli (section 7), chacune avec « Convient à : visage rond, cheveux bouclés. » (les règles qui la favorisent) ou « Parmi les coupes les plus demandées. ». En cas d'erreur, un avertissement au-dessus : « Propositions de l'IA indisponibles : <raison>. Voici les conseils de l'appli. ».
 - Les propositions sont gardées dans l'état du client (sessionStorage) : retour arrière et rechargement ne les redemandent pas. Elles sont redemandées si le mode, le profil, les 3 réponses ou la V2 (Worker et code) changent ; le choix repart alors de zéro, mais la coupe déjà choisie n'est jamais effacée.
@@ -533,7 +543,13 @@ Décidé par Antoine (19 novembre, « 3 appels par client ») :
 - Textes : 120 par jour et par code.
 - Le diagnostic de Résultat est fusionné dans l'appel des propositions (verdict par coupe) : pré-diagnostic, propositions, fiche = 3 appels texte par client. Règles ajoutées au prompt : coupe toujours faisable maintenant ou après pousse ; au plus 1 « apres_pousse », seulement si le client a choisi Longueur ou Changer complètement.
 
+Décidé par Antoine (27 novembre, « 2 photos ») :
+- Deux écrans : Photo en pied (facultative, « Passer »), puis Photo du visage (celle de Résultat).
+- Une seule case d'accord, texte au pluriel, sur le 1er écran avant toute photo ; après « Passer », sur l'écran visage.
+- Les 2 photos dans le même pré-diagnostic ; prompt modifié (images 1 et 2, style sur la photo en pied) ; les 2 photos et le style aux propositions (ligne du prompt ajustée).
+
 Choix faits par Claude, à confirmer :
+- **2 photos** : case cochée sur l'écran en pied → pas de case sur l'écran visage (même après « Passer ») ; photo en pied prise sans cocher → la case s'affiche sur l'écran visage ; photo en pied sans photo du visage → pas de pré-diagnostic ; une nouvelle photo en pied n'efface pas les résultats de Résultat (elle n'y sert pas).
 - **Verdict** : badge « Faisable » (style badge), « Après N mois de pousse » et « Avec <technique> » en avertissement court ; `mois` et `technique` ignorés s'ils ne vont pas avec le verdict ; pas de verdict sans photo envoyée ; la règle « au plus 1 apres_pousse » est laissée au prompt (l'appli ne l'impose pas).
 - **Diagnostic · Propositions** : la validation choisit déjà la coupe (pour « Essayer sur le client ») ; « Valider ce choix » reste actif sans choix et le demande ; les propositions incomplètes sont complétées par les conseils locaux ; un référentiel à part pour les propositions (`TEXTES.referentielPropositions`), vide ; le profil et les réponses partent en anglais, le style et la remarque en français ; le Worker accepte un `/texte` sans photo ; si Google refuse la recherche web avec une réponse JSON (préversion), le Worker refait la demande sans recherche ; les liens et sources de la recherche web ne sont jamais affichés.
 - **Diagnostic · Questions** : titre « Ce que veut le client » ; une seule réponse par question (Transformation comprise) ; le résumé montre aussi Peau et Yeux, corrigeables ; style et remarque en lecture seule ; « Voir les propositions » ouvre le Catalogue coupe et « Voir les catalogues » est sur cet écran en attendant l'étape 3 ; le Catalogue coupe ouvert sans historique revient à cet écran.

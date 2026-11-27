@@ -101,8 +101,12 @@ verifier('image + barbe seule', PROMPTS.image(DESC, true), R_IMAGE.split('[COUPE
 verifier('sans barbe ni texture : prompt image inchangé', PROMPTS.image(DESC, false, null), R_IMAGE.split('[COUPE]').join(DESC));
 verifier('barbe seule : pas de ligne d’exception', PROMPTS.image(DESC, true, 'barbe'), R_IMAGE.split('[COUPE]').join(DESC) + '\n' + R_BARBE);
 verifier('photo de référence', PROMPTS.reference(), R_REF);
-verifier('pré-diagnostic : 2e ligne demandée par Antoine', R_PRE.split('\n')[1], 'Ignore the background and other people. If hair is hidden (cap, hood, scarf), use null for texture, front and longueur.');
-verifier('pré-diagnostic : [RÉFÉRENTIEL] seul sur sa ligne, avant les clés', R_PRE.split('\n')[2] + ' / ' + R_PRE.split('\n')[3], '[RÉFÉRENTIEL] / Reply with a single JSON object and nothing else, with exactly these keys:');
+verifier('pré-diagnostic : ligne demandée par Antoine (« Ignore the background… »)', R_PRE.split('\n')[4], 'Ignore the background and other people. If hair is hidden (cap, hood, scarf), use null for texture, front and longueur.');
+verifier('pré-diagnostic : 2 photos (visage, puis en pied), demandées le 27 novembre', R_PRE.split('\n').slice(1, 4).join('\n'), [
+  'Image 1 is a close-up of the face (seated, head straight). Image 2, if present, is a full-length photo (standing, before the cape).',
+  'Use image 1 for the face shape, hairline, density, hair texture, current length, glasses, skin tone and eye color.',
+  'Use image 2 for the style: clothing, shoes, accessories, attitude, silhouette and build. If there is no image 2, describe the style from image 1 only.'].join('\n'));
+verifier('pré-diagnostic : [RÉFÉRENTIEL] seul sur sa ligne, avant les clés', R_PRE.split('\n')[5] + ' / ' + R_PRE.split('\n')[6], '[RÉFÉRENTIEL] / Reply with a single JSON object and nothing else, with exactly these keys:');
 verifier('pré-diagnostic : référentiel vide, sa ligne est retirée', PROMPTS.preDiagnostic(), R_PRE.replace('[RÉFÉRENTIEL]\n', ''));
 PROMPTS.textes.referentiel = 'Référentiel de test.';
 verifier('pré-diagnostic : référentiel rempli, il prend la place du repère', PROMPTS.preDiagnostic(), R_PRE.replace('[RÉFÉRENTIEL]', 'Référentiel de test.'));

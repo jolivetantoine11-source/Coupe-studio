@@ -60,6 +60,12 @@ const VARIANTES = {
     { nom: 'accueil-vide', graine: (g) => { g.local['coupe-studio:recettes'] = []; g.session = {}; } },
     { nom: 'accueil-confirmation', action: async (page) => { await page.click('#ecran-accueil [data-nouveau-client]'); } }
   ],
+  /* Diagnostic · Photo en pied : sans Worker, avec Worker (case d'accord en haut), photo prise. */
+  pied: [
+    { nom: 'pied' },
+    { nom: 'pied-v2', action: async (page) => { await piedV2(page, false); } },
+    { nom: 'pied-prise', action: async (page) => { await piedV2(page, true); } }
+  ],
   /* Diagnostic · Photo. Les variantes avec Worker utilisent une adresse factice : aucun envoi. */
   photo: [
     { nom: 'photo' },
@@ -221,6 +227,25 @@ function questionsIa(g) {
   s.pi = true;
   Object.assign(s.p, { peau: 'mate', yeux: 'fonces', style: 'Veste en jean et baskets blanches, allure décontractée.', remarque: 'Golfes marqués : garder du volume devant plutôt que dégager le front.' });
   s.e = { changement: 'evoluer', transformation: 'forme', habitudes: 'cinq' };
+}
+
+/* Écran « Photo en pied » avec un Worker factice ; avec `photo`, une photo de synthèse en hauteur et l'accord coché. */
+async function piedV2(page, photo) {
+  await page.evaluate((avecPhoto) => {
+    window.CONFIG.worker = 'https://worker.invalid';
+    const v2 = window.CoupeStudio.v2;
+    if (avecPhoto) {
+      const c = document.createElement('canvas');
+      c.width = 450; c.height = 800;
+      const x = c.getContext('2d');
+      x.fillStyle = '#9aa7b1'; x.fillRect(0, 0, 450, 800);
+      x.fillStyle = '#4b5a66'; x.beginPath(); x.arc(225, 120, 70, 0, 7); x.fill();
+      x.fillRect(150, 200, 150, 380); x.fillRect(160, 580, 50, 200); x.fillRect(240, 580, 50, 200);
+      v2.pied = c.toDataURL('image/jpeg', 0.9);
+      v2.consentement = true;
+    }
+    window.CoupeStudio.rendre();
+  }, photo);
 }
 
 /* Met l'écran « Diagnostic · Photo » dans l'état voulu : Worker factice, code (ou non), photo de synthèse,

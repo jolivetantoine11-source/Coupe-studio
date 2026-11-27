@@ -16,6 +16,20 @@ function verifier(nom, obtenu, attendu) {
 }
 
 const SUITE = ' Touche « Continuer » pour réessayer, ou « Passer ».';
+const CONSENTEMENT = 'Le client accepte que ses photos soient envoyées à Google pour l’essai.';
+
+/* Largeur x hauteur d'un JPEG en base64 (marqueur SOF). */
+function tailleJpeg(base64) {
+  const o = Buffer.from(base64, 'base64');
+  let i = 2;
+  while (i < o.length) {
+    if (o[i] !== 0xFF) { i++; continue; }
+    const m = o[i + 1];
+    if (m >= 0xC0 && m <= 0xCF && m !== 0xC4 && m !== 0xC8 && m !== 0xCC) return o.readUInt16BE(i + 7) + 'x' + o.readUInt16BE(i + 5);
+    i += 2 + o.readUInt16BE(i + 2);
+  }
+  return '?';
+}
 const PROFIL_VIDE = { texture: null, visage: null, front: null, longueur: null, lunettes: null, peau: null, yeux: null, style: null, remarque: null };
 
 (async () => {
@@ -78,9 +92,10 @@ const PROFIL_VIDE = { texture: null, visage: null, front: null, longueur: null, 
   page.on('request', (r) => { if (!/^(file|data|blob):/.test(r.url()) && !/fonts\.(googleapis|gstatic)\.com/.test(r.url())) reseau.push(r.url()); });
   await page.click('[data-mode="salon"]');
   await page.click('#action-accueil');
+  await page.click('#passer-pied');
   verifier('« Commencer » ouvre Diagnostic · Photo', await ecran(page), 'photo');
   verifier('titre, étape, consigne', [await page.textContent('#titre-photo'), await page.textContent('#ecran-photo .etape'), await page.textContent('#consigne-photo-client')],
-    ['Photo du client', 'Diagnostic', 'Tête droite, face à l’objectif. Si elle est tournée, Gemini la redresse.']);
+    ['Photo du visage', 'Diagnostic', 'Tête droite, face à l’objectif. Si elle est tournée, Gemini la redresse.']);
   verifier('ni code ni case d’accord sans Worker', [await page.isVisible('#bloc-code-photo'), await page.isVisible('#accord-photo')], [false, false]);
   verifier('boutons : « Prendre la photo » et « Passer »', [await page.textContent('#action-photo'), await page.textContent('#passer-photo')], ['Prendre la photo', 'Passer']);
   const choix = page.waitForEvent('filechooser');
@@ -99,6 +114,7 @@ const PROFIL_VIDE = { texture: null, visage: null, front: null, longueur: null, 
   ({ contexte, page } = await ouvrir(true, 'salon-test'));
   await page.click('[data-mode="barber"]');
   await page.click('#action-accueil');
+  await page.click('#passer-pied');
   verifier('code déjà enregistré : pas de champ du code', await page.isVisible('#bloc-code-photo'), false);
   await photo(page);
   await page.check('#consentement');
@@ -128,6 +144,7 @@ const PROFIL_VIDE = { texture: null, visage: null, front: null, longueur: null, 
   console.log('3. Erreurs : message en français, on reste sur l’écran');
   ({ contexte, page } = await ouvrir(true, 'salon-test'));
   await page.click('#action-accueil');
+  await page.click('#passer-pied');
   await photo(page);
   await page.check('#consentement');
   const cas = [
@@ -155,6 +172,7 @@ const PROFIL_VIDE = { texture: null, visage: null, front: null, longueur: null, 
   console.log('4. « Passer » pendant l’analyse, accord obligatoire, code demandé');
   ({ contexte, page } = await ouvrir(true, ''));
   await page.click('#action-accueil');
+  await page.click('#passer-pied');
   verifier('pas de code enregistré : champ du code affiché', await page.isVisible('#bloc-code-photo'), true);
   await photo(page);
   const envoisAvant = recues.length;
@@ -181,6 +199,7 @@ const PROFIL_VIDE = { texture: null, visage: null, front: null, longueur: null, 
   await contexte.close();
   ({ contexte, page } = await ouvrir(true, ''));
   await page.click('#action-accueil');
+  await page.click('#passer-pied');
   const champCode = () => page.isVisible('#code-acces-photo');
   await page.type('#code-acces-photo', 'salon-tset');
   await photo(page);
@@ -202,19 +221,95 @@ const PROFIL_VIDE = { texture: null, visage: null, front: null, longueur: null, 
   await page.goBack();
   verifier('de retour sur l’écran : le code accepté n’est plus demandé', await champCode(), false);
 
+  /* ============ 4c. Photo en pied (facultative), une seule case d'accord ============ */
+  console.log('4c. Photo en pied, puis photo du visage : une seule case d’accord, 2 photos dans le même appel');
+  await contexte.close();
+  ({ contexte, page } = await ouvrir(true, 'salon-test'));
+  await page.click('#action-accueil');
+  verifier('« Commencer » ouvre Diagnostic · Photo en pied', await ecran(page), 'pied');
+  verifier('titre, sous-titre, boutons', [await page.textContent('#titre-pied'), await page.textContent('#ecran-pied .sous-titre'), await page.textContent('#action-pied'), await page.textContent('#passer-pied')],
+    ['Photo en pied', 'Debout, avant la cape. Facultative : elle aide à lire son style.', 'Prendre la photo', 'Passer']);
+  verifier('la case d’accord est sur cet écran, avant toute photo, texte au pluriel', [await page.isVisible('#accord-pied'), await page.textContent('#texte-consentement-pied'),
+    await page.evaluate(() => document.querySelector('#accord-pied').compareDocumentPosition(document.querySelector('#zone-photo-pied')) & Node.DOCUMENT_POSITION_FOLLOWING ? 'avant' : 'après')],
+    [true, CONSENTEMENT, 'avant']);
+  const dessinVertical = async () => Buffer.from(await page.evaluate(() => {
+    const c = document.createElement('canvas'); c.width = 1200; c.height = 1600;
+    const x = c.getContext('2d'); x.fillStyle = '#556677'; x.fillRect(0, 0, 1200, 1600);
+    return c.toDataURL('image/jpeg').split(',')[1];
+  }), 'base64');
+  await page.check('#consentement-pied');
+  await page.setInputFiles('#fichier-pied', { name: 'pied.jpg', mimeType: 'image/jpeg', buffer: await dessinVertical() });
+  await page.waitForFunction(() => !!window.CoupeStudio.v2.pied);
+  verifier('photo en pied : aperçu, « Changer la photo », 1024 px au plus', [await page.isVisible('#apercu-pied'), await page.isVisible('#changer-photo-pied'), await page.textContent('#action-pied'), tailleJpeg((await A(page, () => window.CoupeStudio.v2.pied)).split(',')[1])],
+    [true, true, 'Continuer', '768x1024']);
+  await page.click('#action-pied');
+  verifier('« Continuer » : photo du visage ; accord déjà donné, la case n’y est plus', [await ecran(page), await page.isVisible('#accord-photo')], ['photo', false]);
+  await photo(page);
+  reponse = { statut: 200, corps: { texte: JSON.stringify({ visage: 'ovale', style: 'Veste en cuir, bottines, silhouette élancée.' }) } };
+  const avantPied = recues.length;
+  await analyser(page);
+  const envoi = recues[recues.length - 1].corps;
+  verifier('un seul appel, les 2 photos : le visage (image 1), puis en pied (image 2)', [recues.length - avantPied, envoi.photos.map(tailleJpeg)], [1, ['1024x768', '768x1024']]);
+  verifier('le prompt annonce les 2 images', envoi.prompt.includes('Image 1 is a close-up of the face (seated, head straight). Image 2, if present, is a full-length photo (standing, before the cape).'));
+  verifier('le style lu sur la photo en pied remplit le profil', [await ecran(page), (await profil(page)).style], ['questions', 'Veste en cuir, bottines, silhouette élancée.']);
+  await page.click('#action-questions');
+  await page.waitForFunction(() => document.querySelector('#etat-propositions').hidden);
+  const props = recues[recues.length - 1].corps;
+  verifier('propositions : les 2 photos et le style partent aussi', [props.photos.length, props.prompt.includes('style (in French): Veste en cuir, bottines, silhouette élancée.'), props.prompt.includes('image 1: face close-up; image 2: full-length photo')], [2, true, true]);
+  await page.goBack(); await page.goBack(); await page.goBack();
+  verifier('retour jusqu’à la photo en pied : photo et case gardées', [await ecran(page), await page.isVisible('#apercu-pied'), await page.isChecked('#consentement-pied')], ['pied', true, true]);
+  const n1 = recues.length;
+  await page.click('#action-pied');
+  await page.click('#action-photo');
+  await page.waitForFunction(() => window.CoupeStudio.etat.ecran === 'questions');
+  verifier('mêmes photos : pas de 2e analyse', recues.length, n1);
+  await page.goBack(); await page.goBack();
+  await page.setInputFiles('#fichier-pied', { name: 'pied2.jpg', mimeType: 'image/jpeg', buffer: await dessinVertical() });
+  await page.waitForFunction(() => window.CoupeStudio.v2.piedN === 2);
+  await page.click('#action-pied');
+  await analyser(page);
+  verifier('nouvelle photo en pied : nouvelle analyse', recues.length, n1 + 1);
+  await contexte.close();
+
+  console.log('4d. « Passer » la photo en pied : la case s’affiche sur l’écran visage, une seule photo part');
+  ({ contexte, page } = await ouvrir(true, 'salon-test'));
+  await page.click('#action-accueil');
+  await page.click('#passer-pied');
+  verifier('« Passer » : la case est sur l’écran visage, non cochée', [await ecran(page), await page.isVisible('#accord-photo'), await page.isChecked('#consentement'), await page.textContent('#texte-consentement')], ['photo', true, false, CONSENTEMENT]);
+  await photo(page);
+  await page.check('#consentement');
+  verifier('cochée : elle reste à l’écran (une seule case, même accord partout)', [await page.isVisible('#accord-photo'), await A(page, () => window.CoupeStudio.v2.consentement)], [true, true]);
+  reponse = { statut: 200, corps: { texte: JSON.stringify({ visage: 'rond', style: 'T-shirt blanc.' }) } };
+  await analyser(page);
+  verifier('sans photo en pied : seule la photo du visage part', recues[recues.length - 1].corps.photos.length, 1);
+  await page.goBack(); await page.goBack();
+  verifier('retour sur l’écran en pied : la même case, cochée', await page.isChecked('#consentement-pied'), true);
+  await contexte.close();
+
+  console.log('4e. Sans Worker : écran en pied sans case d’accord, rien n’est envoyé');
+  ({ contexte, page } = await ouvrir(false));
+  await page.click('#action-accueil');
+  verifier('pas de case d’accord sans Worker', await page.isVisible('#accord-pied'), false);
+  await page.click('#passer-pied');
+  verifier('« Passer » : photo du visage', await ecran(page), 'photo');
+  await contexte.close();
+  ({ contexte, page } = await ouvrir(true, 'salon-test'));
+
   /* ============ 5. Nouveau client ============ */
   console.log('5. Nouveau client');
   await page.goto(ADRESSE);
   verifier('rechargement : la photo n’est plus là (jamais stockée)', await A(page, () => window.CoupeStudio.v2.selfie), null);
   await page.click('#action-accueil');
+  await page.click('#passer-pied');
   await photo(page);
   await page.check('#consentement');
+  await page.goBack();
   await page.goBack();
   await page.click('#ecran-accueil [data-nouveau-client]');
   verifier('une photo prise : « Nouveau client » demande confirmation', await page.isVisible('#ecran-accueil [data-confirmer-nouveau]'));
   await page.click('#ecran-accueil [data-confirmer-nouveau]');
-  verifier('« Nouveau client » : écran Photo, sans photo ni accord', [await ecran(page), await A(page, () => window.CoupeStudio.v2.selfie), await page.isChecked('#consentement'), await page.textContent('#action-photo')],
-    ['photo', null, false, 'Prendre la photo']);
+  verifier('« Nouveau client » : écran Photo en pied, sans photo ni accord', [await ecran(page), await A(page, () => [window.CoupeStudio.v2.selfie, window.CoupeStudio.v2.pied]), await page.isChecked('#consentement-pied'), await page.textContent('#action-pied')],
+    ['pied', [null, null], false, 'Prendre la photo']);
   await contexte.close();
 
   await navigateur.close();

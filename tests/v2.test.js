@@ -19,7 +19,7 @@ function verifier(nom, obtenu, attendu) {
 }
 
 const SUITE = ' Relance ou passe par Gemini (Copier).';
-const CONSENTEMENT = 'Le client accepte que sa photo soit envoyée à Google pour l’essai.';
+const CONSENTEMENT = 'Le client accepte que ses photos soient envoyées à Google pour l’essai.';
 const CLE = 'cle-google-de-test';
 
 /* Largeur et hauteur d'un JPEG en base64 (marqueur SOF). */
@@ -50,7 +50,7 @@ function tailleJpeg(base64) {
     const json = (statut, c) => new Response(JSON.stringify(c), { status: statut });
     if (google.mode === 'sature') return json(429, { error: { code: 'rate_limit_exceeded', message: 'x' } });
     if (google.mode === 'refus') return json(400, { error: { code: 'image_safety', message: 'x' } });
-    if (corps.model === 'modele-texte' && appel.prompt.startsWith('You are an expert hairdresser. Analyze')) {
+    if (corps.model === 'modele-texte' && appel.prompt.includes('Analyze the attached photos of a client')) {
       return json(200, { status: 'completed', steps: [{ type: 'model_output', content: [{ type: 'text', text: JSON.stringify(google.preDiagnostic) }] }] });
     }
     if (corps.model === 'modele-texte') return json(200, { status: 'completed', steps: [{ type: 'thought', signature: 's' }, { type: 'model_output', content: [{ type: 'text', text: google.texte }] }] });
@@ -123,6 +123,7 @@ function tailleJpeg(base64) {
   console.log('1. « Passer » la photo : à Résultat, le code puis « Ajouter la photo du client »');
   await page.click('[data-mode="barber"]');
   await page.click('#action-accueil');
+  await page.click('#passer-pied');
   verifier('« Commencer » ouvre Diagnostic · Photo', await A(() => window.CoupeStudio.etat.ecran), 'photo');
   verifier('Worker réglé, pas de code : champ du code et case d’accord affichés', [await page.isVisible('#bloc-code-photo'), await page.isVisible('#accord-photo')], [true, true]);
   await page.click('#passer-photo');

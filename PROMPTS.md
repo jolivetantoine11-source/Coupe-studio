@@ -257,7 +257,7 @@ ENTRETIEN : fréquence de la coupe et de la couleur
 
 ## 0. Pré-diagnostic (photo du client, avant les questions)
 
-Ajouté le 19 novembre 2026 à la demande d'Antoine (parcours « Diagnostic d'abord », étape 1). Envoyé par l'appli au Worker (`/texte`, réponse JSON demandée), avec la photo du client, quand le Worker est réglé, le code saisi et l'accord coché. Jamais en V1 ni après « Passer ».
+Ajouté le 19 novembre 2026 à la demande d'Antoine (parcours « Diagnostic d'abord », étape 1). Mis à jour le 27 novembre (2 photos) : la photo du visage (image 1) et, si elle a été prise, la photo en pied (image 2) partent dans le même appel ; le style se lit sur la photo en pied. Envoyé par l'appli au Worker (`/texte`, réponse JSON demandée), avec les photos du client, quand le Worker est réglé, le code saisi et l'accord coché. Jamais en V1 ni après « Passer ».
 
 La réponse remplit le profil du client (`etat.profil`) : `visage` (`long` devient `allonge`, la valeur de l'appli), `texture`, `front` (`fins` seulement en mode salon), `longueur`, `lunettes`, `peau`, `yeux`, `style`, `remarque`. Une valeur absente, `null` ou inconnue laisse le champ tel qu'il était.
 
@@ -266,7 +266,10 @@ La réponse remplit le profil du client (`etat.profil`) : `visage` (`long` devie
 Placé à la fin de ce fichier pour ne pas décaler la numérotation des autres blocs.
 
 ```text
-You are an expert hairdresser. Analyze the attached photo of a client and describe only what you SEE.
+You are an expert hairdresser and style consultant. Analyze the attached photos of a client and describe only what you SEE.
+Image 1 is a close-up of the face (seated, head straight). Image 2, if present, is a full-length photo (standing, before the cape).
+Use image 1 for the face shape, hairline, density, hair texture, current length, glasses, skin tone and eye color.
+Use image 2 for the style: clothing, shoes, accessories, attitude, silhouette and build. If there is no image 2, describe the style from image 1 only.
 Ignore the background and other people. If hair is hidden (cap, hood, scarf), use null for texture, front and longueur.
 [RÉFÉRENTIEL]
 Reply with a single JSON object and nothing else, with exactly these keys:
@@ -277,7 +280,7 @@ Reply with a single JSON object and nothing else, with exactly these keys:
 - "lunettes": glasses worn on the photo, "oui" or "non"
 - "peau": skin tone, one of "claire", "mate", "foncee"
 - "yeux": eye color, "clairs" or "fonces"
-- "style": one short sentence in French describing the person's overall look (clothing, accessories, attitude)
+- "style": one or two short sentences in French describing the person's style (clothing, shoes, accessories, attitude, silhouette, build)
 - "remarque": one short sentence in French for the hairdresser: what matters most when choosing a haircut for this person
 If a value cannot be seen on the photo, use null. Do not guess age, origin or anything not listed.
 ```
@@ -286,7 +289,7 @@ If a value cannot be seen on the photo, use null. Do not guess age, origin or an
 
 ## 0b. Propositions (après les questions)
 
-Ajouté le 19 novembre 2026 à la demande d'Antoine (parcours « Diagnostic d'abord », étape 3). Envoyé par l'appli au Worker (`/texte`, réponse JSON et recherche web demandées) quand le Worker est réglé et le code saisi ; la photo du client est jointe seulement si l'accord est coché. Sans Worker, ou en cas d'erreur : les propositions locales de l'appli (règles de la section 7 de CLAUDE.md).
+Ajouté le 19 novembre 2026 à la demande d'Antoine (parcours « Diagnostic d'abord », étape 3). Envoyé par l'appli au Worker (`/texte`, réponse JSON et recherche web demandées) quand le Worker est réglé et le code saisi ; les photos du client (visage, puis en pied si elle existe ; mise à jour du 27 novembre) sont jointes seulement si l'accord est coché. Sans Worker, ou en cas d'erreur : les propositions locales de l'appli (règles de la section 7 de CLAUDE.md).
 
 Repères remplis par l'appli :
 - [MODE] : `barbershop` (barber), `hair salon` (salon), `hair salon or barbershop` (thème neutre).
@@ -300,7 +303,7 @@ Réponse attendue : un tableau JSON de 3 objets `{ id, nom, ligne, description_e
 
 ```text
 You are an expert hairdresser and style consultant working in a [MODE] in France.
-Analyze the client's personal style from the attached photo, if there is one (clothing, accessories, overall look), and from the information below.
+Analyze the client's personal style from the attached photos, if any (image 1: face close-up; image 2: full-length photo), and from the information below.
 Then propose the 3 haircuts that would suit this client best, inspired by current haircut trends and by what people with a similar style wear. You may search the web for current trends.
 Client profile: [PROFIL]
 What the client wants: [ENVIES]

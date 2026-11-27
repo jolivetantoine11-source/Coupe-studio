@@ -68,6 +68,7 @@ const modesDe = (page, liste) => page.evaluate((l) => l.map((id) => window.Coupe
 /* Va de l'accueil au Catalogue coupe en passant le profil. */
 async function jusquAuCatalogue(page) {
   await page.click('#action-accueil');
+  await page.click('#passer-pied');
   await page.click('#passer-photo');
   await page.click('#action-questions');
   await page.click('#vers-catalogues');
@@ -96,6 +97,7 @@ const tailleApercu = (page) => page.evaluate(() => { const c = document.querySel
   await page.click('[data-mode="barber"]');
   verifier('retoucher le mode actif : retour au thème neutre', await theme(page), 'neutre');
   await page.click('#action-accueil');
+  await page.click('#passer-pied');
   verifier('« Commencer » ouvre « Diagnostic · Photo »', await ecran(page), 'photo');
   await page.click('#passer-photo');
   verifier('« Passer » ouvre le profil (pont temporaire)', await ecran(page), 'questions');
@@ -116,6 +118,7 @@ const tailleApercu = (page) => page.evaluate(() => { const c = document.querySel
   ({ contexte, page } = await nouvelle(navigateur));
   await page.click('[data-mode="barber"]');
   await page.click('#action-accueil');
+  await page.click('#passer-pied');
   await page.click('#passer-photo');
   verifier('5 questions', (await page.$$('#questions-profil .groupe')).length, 5);
   verifier('« Cheveux fins » absent en barber', (await page.$$('[data-question="front"][data-valeur="fins"]')).length, 0);
@@ -448,6 +451,7 @@ const tailleApercu = (page) => page.evaluate(() => { const c = document.querySel
   await page.click('[data-mode="salon"]');
   verifier('choisir Salon : thème salon', await theme(page), 'salon');
   await page.click('#action-accueil');
+  await page.click('#passer-pied');
   await page.click('#passer-photo');
   verifier('« Cheveux fins » proposé en salon', (await page.$$('[data-question="front"][data-valeur="fins"]')).length, 1);
   await page.click('[data-question="front"][data-valeur="fins"]');
@@ -486,6 +490,7 @@ const tailleApercu = (page) => page.evaluate(() => { const c = document.querySel
   console.log('H. Thème neutre sans coupe, et « Ajouter ma coupe »');
   ({ contexte, page } = await nouvelle(navigateur));
   await page.click('#action-accueil');
+  await page.click('#passer-pied');
   await page.click('#passer-photo');
   await page.click('#action-questions');
   await page.click('#vers-catalogues');
@@ -541,6 +546,7 @@ const tailleApercu = (page) => page.evaluate(() => { const c = document.querySel
   const requetes = [];
   page.on('request', (r) => requetes.push(r.url()));
   await page.click('#action-accueil');
+  await page.click('#passer-pied');
   await page.click('#passer-photo');
   await page.click('#action-questions');
   await page.click('#vers-catalogues');
@@ -753,6 +759,7 @@ const tailleApercu = (page) => page.evaluate(() => { const c = document.querySel
   verifier('V2 inactive', await page.evaluate(() => window.CoupeStudio.v2Active()), false);
   await page.evaluate(() => { localStorage.setItem('coupe-studio:acces', JSON.stringify('un-code')); });
   await page.click('#action-accueil');
+  await page.click('#passer-pied');
   await page.click('#passer-photo');
   await page.click('#action-questions');
   await page.click('#vers-catalogues');
@@ -768,7 +775,7 @@ const tailleApercu = (page) => page.evaluate(() => { const c = document.querySel
   const source = fs.readFileSync(path.join(RACINE, 'app.js'), 'utf8');
   verifier('aucune fenêtre du navigateur (confirm, alert, prompt)', /\b(confirm|alert|prompt)\(/.test(source.replace(/\/\*[\s\S]*?\*\//g, '')), false);
   verifier('aucune photo fournie avec l’appli', await page.evaluate(() => Array.from(document.querySelectorAll('img')).filter((i) => i.getAttribute('src')).length), 0);
-  verifier('champs de fichier : Catalogue fond, et photos de la V2 (cachées sans Worker)', (await ids(page, 'input[type="file"]', 'id')).join(), 'fichier-selfie,fichier-reference,fichier-photo,fichier-avant');
+  verifier('champs de fichier : Catalogue fond, et photos de la V2 (cachées sans Worker)', (await ids(page, 'input[type="file"]', 'id')).join(), 'fichier-pied,fichier-selfie,fichier-reference,fichier-photo,fichier-avant');
   await contexte.close();
 
   await navigateur.close();

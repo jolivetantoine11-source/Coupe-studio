@@ -55,7 +55,7 @@
      Changer de page (en avant ou en arrière) ne le modifie jamais :
      seul « Nouveau client » le remet à zéro.
      =================================================================== */
-  var ECRANS = ['accueil', 'photo', 'questions', 'propositions', 'choix', 'catalogue', 'reglages', 'personnalise', 'resultat', 'fond', 'retouche', 'retouche-ia'];
+  var ECRANS = ['accueil', 'pied', 'photo', 'questions', 'propositions', 'choix', 'catalogue', 'reglages', 'personnalise', 'resultat', 'fond', 'retouche', 'retouche-ia'];
 
   var QUESTIONS = [
     { id: 'texture', nom: 'Texture', options: [['lisses', 'Lisses'], ['ondules', 'Ondulés'], ['boucles', 'Bouclés'], ['crepus', 'Crépus']] },
@@ -740,7 +740,7 @@
       ENVIES.some(function (q) { return etat.envies[q.id] !== null; });
     var retouche = t.luminosite || t.contraste || t.chaleur || t.nb || t.montage || t.format !== 'original';
     return !profilRenseigne && !etat.coupe && etat.caracteristiques.length === 0 && !etat.couleurLibre &&
-      !retouche && etat.retoucheIa.choix.length === 0 && !photos.apres && !photos.avant && !v2.selfie;
+      !retouche && etat.retoucheIa.choix.length === 0 && !photos.apres && !photos.avant && !v2.selfie && !v2.pied;
   }
 
   function oublierPhoto(cle) {
@@ -811,7 +811,8 @@
   function parent(ecran) {
     var x = creation();
     switch (ecran) {
-      case 'photo': return 'accueil';
+      case 'pied': return 'accueil';
+      case 'photo': return 'pied';
       case 'questions': return 'photo';
       case 'propositions': return 'questions';
       case 'choix': return 'propositions';
@@ -832,6 +833,10 @@
     /* En quittant l'écran Photo, le champ du code n'est plus « gardé ouvert » : au retour, il n'est
        demandé que s'il manque ou vient d'être refusé (CLAUDE.md, 4.1b). */
     if (etat.ecran === 'photo' && ecran !== 'photo') v2.codeAffiche = false;
+    /* Une seule case d'accord : sur l'écran en pied, ou, si elle n'y a pas été cochée (« Passer »),
+       sur l'écran visage. Décidé en arrivant sur l'écran visage, pour qu'elle ne disparaisse pas
+       dès qu'on la coche. */
+    if (ecran === 'photo' && etat.ecran !== 'photo') v2.caseVisage = !v2.consentement;
     etat.ecran = ecran;
     if (RENDUS[ecran]) RENDUS[ecran]();
     ECRANS.forEach(function (e) {
@@ -933,14 +938,14 @@
     var zone = b.closest('[data-zone-nouveau]');
     if (!zone) return;
     if (b.hasAttribute('data-nouveau-client')) {
-      if (clientEstVide()) { aller('photo'); return; }
+      if (clientEstVide()) { aller('pied'); return; }
       $('[data-nouveau-normal]', zone).hidden = true;
       $('[data-nouveau-confirmation]', zone).hidden = false;
       $('[data-confirmer-nouveau]', zone).focus();
     } else if (b.hasAttribute('data-confirmer-nouveau')) {
       nouveauClient();
       fermerConfirmations();
-      aller('photo');
+      aller('pied');
     } else if (b.hasAttribute('data-annuler-nouveau')) {
       fermerConfirmations();
       $('[data-nouveau-client]', zone).focus();
@@ -1324,7 +1329,8 @@
     if (!v2Active()) { poserPropositions(cle, 'local', completerPropositions([]), ''); return; }
     propsEnCours = cle;
     var jeton = ++propsJeton;
-    var photosJointes = v2.selfie && v2.consentement ? [v2.selfie] : []; // la photo ne part qu'avec l'accord
+    /* Les photos ne partent qu'avec l'accord : le visage (image 1), puis la photo en pied (image 2) s'il y en a une. */
+    var photosJointes = v2.selfie && v2.consentement ? [v2.selfie].concat(v2.pied ? [v2.pied] : []) : [];
     genererTexte(photosJointes, P.propositions(reperesPropositions()), { json: true, recherche: true }).then(function (reponse) {
       var liste = lirePropositionsIa(reponse.texte, photosJointes.length > 0);
       if (!liste || !liste.length) throw erreurV2('REFUS');
@@ -2579,7 +2585,7 @@
   var COTE_ENVOI = 1024; // plus grand côté de la photo envoyée, en pixels
   var DELAI_V2 = 90000;
   var ETAPES_IMAGE = ['image', 'texture', 'couleur'];
-  var CONSENTEMENT = 'Le client accepte que sa photo soit envoyée à Google pour l’essai.';
+  var CONSENTEMENT = 'Le client accepte que ses photos soient envoyées à Google pour l’essai.';
   var SUITE_ERREUR = ' Relance ou passe par Gemini (Copier).';
   var ERREURS_V2 = {
     RESEAU: 'Pas de connexion au service. Vérifie le réseau.',
@@ -2597,7 +2603,8 @@
   var v2 = {
     selfie: null, reference: null, consentement: false, resultats: {}, erreurs: {}, enCours: null, jeton: 0,
     /* Écran « Diagnostic · Photo » : n° de la photo, n° de la photo déjà analysée, analyse en cours, message. */
-    selfieN: 0, analysee: 0, analyse: false, analyseJeton: 0, messagePhoto: '', codeRefuse: false,
+    pied: null, piedN: 0, caseVisage: true, // photo en pied (facultative) ; la case d'accord sur l'écran visage ?
+    selfieN: 0, analysee: '', analyse: false, analyseJeton: 0, messagePhoto: '', codeRefuse: false,
     codeAffiche: false // le champ du code, une fois affiché, reste là tant que le code n'est pas accepté
   };
 
@@ -2609,7 +2616,9 @@
     v2.erreurs = {};
     v2.enCours = null;
     v2.jeton++; // une génération en cours pour l'ancien client est ignorée à son retour
-    v2.analysee = 0;
+    v2.analysee = '';
+    v2.pied = null;
+    v2.caseVisage = true;
     v2.analyse = false;
     v2.analyseJeton++;
     v2.messagePhoto = '';
@@ -2881,6 +2890,7 @@
     if (!fichier) return;
     reduire(fichier).then(function (donnees) {
       v2[cle] = donnees;
+      if (cle === 'pied') { v2.piedN++; v2.messagePied = ''; RENDUS.pied(); return; } // la photo en pied ne sert qu'au diagnostic
       if (cle === 'selfie') {
         v2.selfieN++;
         v2.messagePhoto = '';
@@ -2894,6 +2904,7 @@
       redessinerV2();
     }, function () {
       var m = 'Cette photo ne peut pas être ouverte. Choisis une photo JPEG ou PNG.';
+      if (cle === 'pied') { v2.messagePied = m; RENDUS.pied(); return; }
       if (etat.ecran === 'photo') { v2.messagePhoto = m; RENDUS.photo(); } else messageGeneration(m);
     });
   }
@@ -3020,7 +3031,7 @@
     if (v2.selfie) image.src = v2.selfie; else image.removeAttribute('src');
     $('#changer-photo-client').hidden = !v2.selfie || v2.analyse;
     /* L'accord ne sert que si la photo peut partir à Google (Worker réglé). */
-    $('#accord-photo').hidden = !reglee;
+    $('#accord-photo').hidden = !reglee || !v2.caseVisage;
     $('#consentement').checked = v2.consentement;
     $('#texte-consentement').textContent = CONSENTEMENT;
     $('#bloc-code-photo').hidden = !demanderCodePhoto();
@@ -3056,18 +3067,18 @@
     if (!v2Reglee()) { aller('questions'); return; }
     if (!v2.consentement) { messagePhoto('Coche l’accord du client, ou touche « Passer ».'); return; }
     if (!codeAcces()) { messagePhoto('Saisis le code d’accès du salon, ou touche « Passer ».'); $('#code-acces-photo').focus(); return; }
-    if (v2.analysee === v2.selfieN) { aller('questions'); return; } // cette photo est déjà analysée
+    var n = v2.selfieN + '-' + v2.piedN; // les photos envoyées : visage et, s'il y en a une, en pied
+    if (v2.analysee === n) { aller('questions'); return; } // ces photos sont déjà analysées
     var jeton = ++v2.analyseJeton;
-    var n = v2.selfieN;
     v2.analyse = true;
     v2.messagePhoto = '';
     RENDUS.photo();
-    genererTexte([v2.selfie], P.preDiagnostic(), { json: true }).then(function (reponse) {
+    genererTexte([v2.selfie].concat(v2.pied ? [v2.pied] : []), P.preDiagnostic(), { json: true }).then(function (reponse) {
       var o = lireProfilIa(reponse.texte);
       if (!o) throw erreurV2('REFUS');
       return o;
     }).then(function (o) {
-      if (jeton !== v2.analyseJeton || n !== v2.selfieN) return;
+      if (jeton !== v2.analyseJeton || n !== v2.selfieN + '-' + v2.piedN) return;
       if (appliquerProfilIa(o) > 0) etat.profilIa = true;
       ligneOuverte = null;
       memoriser();
@@ -3088,6 +3099,42 @@
   }
 
   $('#action-photo').addEventListener('click', continuerPhoto);
+
+  /* ---- Diagnostic · Photo en pied (facultative, 27 novembre) : debout, avant la cape.
+     Elle sert au style dans le pré-diagnostic et les propositions ; jamais à Résultat.
+     La case d'accord est ici, avant toute photo, si le Worker est réglé. ---- */
+  RENDUS.pied = function () {
+    var image = $('#apercu-pied');
+    $('#zone-photo-pied').hidden = !v2.pied;
+    if (v2.pied) image.src = v2.pied; else image.removeAttribute('src');
+    $('#changer-photo-pied').hidden = !v2.pied;
+    $('#accord-pied').hidden = !v2Reglee();
+    $('#consentement-pied').checked = v2.consentement;
+    $('#texte-consentement-pied').textContent = CONSENTEMENT;
+    $('#action-pied').textContent = v2.pied ? 'Continuer' : 'Prendre la photo';
+    var m = $('#message-pied');
+    m.textContent = v2.messagePied || '';
+    m.hidden = !v2.messagePied;
+  };
+
+  $('#action-pied').addEventListener('click', function () {
+    if (!v2.pied) { $('#fichier-pied').click(); return; }
+    aller('photo');
+  });
+
+  $('#passer-pied').addEventListener('click', function () { aller('photo'); });
+
+  $('#changer-photo-pied').addEventListener('click', function () { $('#fichier-pied').click(); });
+
+  $('#fichier-pied').addEventListener('change', function (evenement) {
+    choisirPhotoV2(evenement.target.files && evenement.target.files[0], 'pied');
+    evenement.target.value = '';
+  });
+
+  $('#consentement-pied').addEventListener('change', function (evenement) {
+    v2.consentement = evenement.target.checked;
+    RENDUS.pied();
+  });
 
   $('#changer-photo-client').addEventListener('click', function () { $('#fichier-selfie').click(); });
 

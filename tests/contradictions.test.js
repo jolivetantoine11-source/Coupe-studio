@@ -50,6 +50,7 @@ const occurrences = (texte, morceau) => texte.split(morceau).length - 1;
   await page.goto(ADRESSE);
   await page.click('[data-mode="barber"]');
   await page.click('#action-accueil');
+  await page.click('#passer-pied');
   await page.click('#passer-photo');
   await page.click('#action-questions');
   await page.click('#vers-catalogues');

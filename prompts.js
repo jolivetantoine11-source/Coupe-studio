@@ -190,7 +190,10 @@
 
     /* Pré-diagnostic (PROMPTS.md, 0) : photo du client → profil, en JSON. */
     preDiagnostic: [
-      "You are an expert hairdresser. Analyze the attached photo of a client and describe only what you SEE.",
+      "You are an expert hairdresser and style consultant. Analyze the attached photos of a client and describe only what you SEE.",
+      "Image 1 is a close-up of the face (seated, head straight). Image 2, if present, is a full-length photo (standing, before the cape).",
+      "Use image 1 for the face shape, hairline, density, hair texture, current length, glasses, skin tone and eye color.",
+      "Use image 2 for the style: clothing, shoes, accessories, attitude, silhouette and build. If there is no image 2, describe the style from image 1 only.",
       "Ignore the background and other people. If hair is hidden (cap, hood, scarf), use null for texture, front and longueur.",
       "[RÉFÉRENTIEL]",
       "Reply with a single JSON object and nothing else, with exactly these keys:",
@@ -201,7 +204,7 @@
       "- \"lunettes\": glasses worn on the photo, \"oui\" or \"non\"",
       "- \"peau\": skin tone, one of \"claire\", \"mate\", \"foncee\"",
       "- \"yeux\": eye color, \"clairs\" or \"fonces\"",
-      "- \"style\": one short sentence in French describing the person's overall look (clothing, accessories, attitude)",
+      "- \"style\": one or two short sentences in French describing the person's style (clothing, shoes, accessories, attitude, silhouette, build)",
       "- \"remarque\": one short sentence in French for the hairdresser: what matters most when choosing a haircut for this person",
       "If a value cannot be seen on the photo, use null. Do not guess age, origin or anything not listed."
     ].join('\n'),
@@ -212,7 +215,7 @@
     /* Propositions (PROMPTS.md, 0b) : 3 coupes pour ce client, en JSON. */
     propositions: [
       "You are an expert hairdresser and style consultant working in a [MODE] in France.",
-      "Analyze the client's personal style from the attached photo, if there is one (clothing, accessories, overall look), and from the information below.",
+      "Analyze the client's personal style from the attached photos, if any (image 1: face close-up; image 2: full-length photo), and from the information below.",
       "Then propose the 3 haircuts that would suit this client best, inspired by current haircut trends and by what people with a similar style wear. You may search the web for current trends.",
       "Client profile: [PROFIL]",
       "What the client wants: [ENVIES]",

@@ -161,6 +161,7 @@ function verifier(nom, obtenu, attendu) {
     { id: 'slick-back', pourquoi: 'Allure soignée.', verdict: 'avec_technique', technique: 'lissage', raison: 'Ses boucles demandent un lissage.' }
   ]) } };
   await page.click('#action-accueil');
+  await page.click('#passer-pied');
   await page.click('#passer-photo');
   await page.click('#action-questions');
   await pret(page);

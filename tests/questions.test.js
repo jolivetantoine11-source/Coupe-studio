@@ -35,6 +35,7 @@ function verifier(nom, obtenu, attendu) {
   let { contexte, page } = await ouvrir();
   await page.click('[data-mode="barber"]');
   await page.click('#action-accueil');
+  await page.click('#passer-pied');
   await page.click('#passer-photo');
   verifier('« Passer » la photo ouvre Diagnostic · Questions', await ecran(page), 'questions');
   verifier('libellé, titre', [await page.textContent('#ecran-questions .etape'), await page.textContent('#titre-questions')], ['Diagnostic', 'Ce que veut le client']);
@@ -64,10 +65,12 @@ function verifier(nom, obtenu, attendu) {
   verifier('après un rechargement : tout est gardé', [await ecran(page), await presses(page, '#questions-profil'), await presses(page, '#envies')], ['questions', 'Rond, Golfes marqués', 'Faire évoluer, Longueur']);
   await page.goBack();
   await page.goBack();
+  await page.goBack();
   await page.waitForFunction(() => window.CoupeStudio.etat.ecran === 'accueil');
   await page.click('#ecran-accueil [data-nouveau-client]');
   verifier('des réponses données : « Nouveau client » demande confirmation', await page.isVisible('#ecran-accueil [data-confirmer-nouveau]'));
   await page.click('#ecran-accueil [data-confirmer-nouveau]');
+  await page.click('#passer-pied');
   await page.click('#passer-photo');
   verifier('« Nouveau client » : profil et réponses vides', [await presses(page, '#questions-profil'), await presses(page, '#envies'), await A(page, () => window.CoupeStudio.etat.profilIa)], ['', '', false]);
   await contexte.close();

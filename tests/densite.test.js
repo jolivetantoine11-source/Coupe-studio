@@ -32,11 +32,13 @@ const DENSITE = 'Density: use only the existing hair; keep the original thin den
   console.log('1. Profil client : deux nouvelles réponses');
   await page.click('[data-mode="barber"]');
   await page.click('#action-accueil');
+  await page.click('#passer-pied');
   await page.click('#passer-photo');
   verifier('barber', await options(), 'Normale · Golfes légers · Golfes marqués · Clairsemés · Chauve / rasé');
   await page.goto(ADRESSE);
   await page.click('[data-mode="salon"]');
   await page.click('#action-accueil');
+  await page.click('#passer-pied');
   await page.click('#passer-photo');
   verifier('salon', await options(), 'Normale · Golfes légers · Golfes marqués · Clairsemés · Chauve / rasé · Cheveux fins');
 
@@ -94,6 +96,7 @@ const DENSITE = 'Density: use only the existing hair; keep the original thin den
   await page.goto(ADRESSE);
   await page.click('[data-mode="barber"]');
   await page.click('#action-accueil');
+  await page.click('#passer-pied');
   await page.click('#passer-photo');
   await page.click('[data-question="front"][data-valeur="chauve"]');
   await page.click('#action-questions');
@@ -123,6 +126,7 @@ const DENSITE = 'Density: use only the existing hair; keep the original thin den
   p2.on('pageerror', (e) => erreurs.push(e.message));
   await p2.goto(ADRESSE);
   await p2.click('#action-accueil');
+  await p2.click('#passer-pied');
   await p2.click('#passer-photo');
   await p2.click('#action-questions');
   await p2.click('#vers-catalogues');
@@ -160,6 +164,7 @@ const DENSITE = 'Density: use only the existing hair; keep the original thin den
   await page.goto(ADRESSE);
   await page.click('#ecran-accueil [data-nouveau-client]');
   await page.click('#ecran-accueil [data-confirmer-nouveau]');
+  await page.click('#passer-pied');
   await page.click('#passer-photo');
   await page.click('#action-questions');
   await page.click('#vers-catalogues');

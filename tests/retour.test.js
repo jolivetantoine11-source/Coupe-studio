@@ -69,6 +69,7 @@ const glisser = (page, departX, arriveeX) => page.evaluate(([x0, x1]) => {
   verifier('plus de barre d’onglets', (await page.$$('.onglets, .onglet')).length, 0);
   await page.click('[data-mode="barber"]');
   await page.click('#action-accueil');
+  await page.click('#passer-pied');
   verifier('Accueil → Diagnostic · Photo', await ecran(page), 'photo');
   await page.click('#passer-photo');
   verifier('Photo → « Passer » → Profil client', await ecran(page), 'questions');
@@ -97,7 +98,7 @@ const glisser = (page, departX, arriveeX) => page.evaluate(([x0, x1]) => {
   verifier('réglages changés', await texte(page, '#resume-reglages'), resumeAttendu);
   const avant = await choix(page);
   const sessionAvant = await session(page);
-  verifier('une entrée d’historique par page (7 pages ouvertes)', await page.evaluate(() => window.history.state && window.history.state.rang), 6);
+  verifier('une entrée d’historique par page (8 pages ouvertes)', await page.evaluate(() => window.history.state && window.history.state.rang), 7);
 
   console.log('2. Trois retours en arrière, puis trois pas en avant');
   await page.goBack();
@@ -223,7 +224,7 @@ const glisser = (page, departX, arriveeX) => page.evaluate(([x0, x1]) => {
   verifier('« Annuler » garde tout', JSON.parse(await choix(page)).coupe, 'skin-fade');
   await page.click('#ecran-resultat [data-nouveau-client]');
   await page.click('#ecran-resultat [data-confirmer-nouveau]');
-  verifier('après confirmation : Diagnostic · Photo', await ecran(page), 'photo');
+  verifier('après confirmation : Diagnostic · Photo en pied', await ecran(page), 'pied');
   const vide = JSON.parse(await choix(page));
   verifier('tout est remis à zéro', JSON.stringify([vide.profil.texture, vide.profil.visage, vide.coupe, vide.reglages, vide.caracteristiques, vide.retouche.luminosite, vide.retoucheIa.choix]),
     JSON.stringify([null, null, null, null, [], 0, []]));
@@ -245,7 +246,9 @@ const glisser = (page, departX, arriveeX) => page.evaluate(([x0, x1]) => {
   await autre.click('#retour');
   await autre.click('#retour');
   await autre.click('#retour');
-  verifier('puis jusqu’à l’Accueil, par Diagnostic · Photo', await autre.evaluate(() => window.CoupeStudio.etat.ecran), 'accueil');
+  verifier('…Questions → Photo du visage → Photo en pied', await autre.evaluate(() => window.CoupeStudio.etat.ecran), 'pied');
+  await autre.click('#retour');
+  verifier('puis jusqu’à l’Accueil, par les deux écrans photo', await autre.evaluate(() => window.CoupeStudio.etat.ecran), 'accueil');
 
   await navigateur.close();
   verifier('aucune erreur JavaScript', erreurs.join(' | '), '');

@@ -97,6 +97,7 @@ const FRONT = 'Front: no fringe, no bangs, no curtain bangs, forehead uncovered 
   await page.goto(ADRESSE);
   await page.click('[data-mode="salon"]');
   await page.click('#action-accueil');
+  await page.click('#passer-pied');
   await page.click('#passer-photo');
   await page.click('[data-question="longueur"][data-valeur="courte"]');
   await page.click('#action-questions');

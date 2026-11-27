@@ -84,7 +84,7 @@ function verifier(nom, obtenu, attendu) {
     ['Dégradé bouclé', 'Fondu, boucles sur le dessus', 'Convient à : cheveux bouclés.', 'Détails : Dégradé bouclé, sabot 0,5, dessus 5 cm']);
   verifier('la coupe du client est choisie', await A(page, () => window.CoupeStudio.etat.coupe.id), 'degrade-boucle');
   verifier('les 2 autres repliées, avec « Changer »', await page.$$eval('#liste-propositions [data-changer]', (b) => b.map((x) => x.textContent).join(' | ')), 'Crop texturéChanger | QuiffChanger');
-  verifier('« Croquis » désactivé, « Bientôt »', [await page.isDisabled('#croquis'), await page.textContent('#bientot-croquis')], [true, 'Bientôt']);
+  verifier('« Croquis » désactivé, « Bientôt » (pas de croquis pour le dégradé bouclé)', [await page.isDisabled('#bouton-croquis'), await page.textContent('#bientot-croquis')], [true, 'Bientôt']);
   verifier('bouton principal : « Variantes » ; lien « Essayer sur le client »', [await page.textContent('#action-propositions'), await page.textContent('#essayer-client')], ['Variantes', 'Essayer sur le client']);
   await page.click('#action-propositions');
   verifier('« Variantes » : Réglages, coupe déjà choisie', [await ecran(page), await page.textContent('#titre-reglages')], ['reglages', 'Dégradé bouclé']);

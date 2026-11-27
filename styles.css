@@ -498,6 +498,65 @@ button.carte {
   user-select: none;
 }
 
+/* Croquis : 2 vues côte à côte (empilées sous 600 px), tableau des paliers, étapes numérotées. */
+.croquis-vues {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+@media (max-width: 599px) {
+  .croquis-vues {
+    grid-template-columns: 1fr;
+  }
+}
+
+.croquis-vue {
+  margin: 0;
+  min-width: 0;
+}
+
+.croquis-dessin svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.croquis-vue figcaption {
+  margin-top: 8px;
+}
+
+.paliers {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.paliers th,
+.paliers td {
+  padding: 8px 16px 8px 0;
+  border-bottom: 1px solid var(--bordure);
+  text-align: left;
+  vertical-align: top;
+}
+
+.paliers th {
+  font-weight: 500;
+}
+
+.etapes-croquis {
+  margin: 0;
+  padding-left: 24px;
+}
+
+.etapes-croquis li + li {
+  margin-top: 16px;
+}
+
+.etapes-croquis b {
+  display: block;
+  font-weight: 500;
+}
+
 /* Ligne du résumé du pré-diagnostic (Diagnostic · Questions) : le nom à gauche, la réponse à droite.
    Un toucher l'ouvre pour corriger la réponse. */
 .ligne-profil {

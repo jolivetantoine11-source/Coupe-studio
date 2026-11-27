@@ -53,6 +53,15 @@ function graine(theme) {
   };
 }
 
+/* Session avec le skin fade, quel que soit le thème, pour l'écran Croquis. */
+function croquisSkinFade(g, hauteur) {
+  const s = g.session['coupe-studio:session'];
+  s.c = 'skin-fade';
+  s.r = { cotes: 'blanc', sabot: '0', dessus: 5, devant: null, coiffage: null, contours: null, barbe: null, barbeSeule: false };
+  if (hauteur) s.r.hauteur = hauteur;
+  s.k = [];
+}
+
 /* Les états capturés et audités pour chaque page, dans l'ordre du parcours. */
 const VARIANTES = {
   accueil: [
@@ -107,6 +116,12 @@ const VARIANTES = {
       if (theme !== 'salon') s.r.barbeSeule = true;
     } },
     { nom: 'reglages-vide', graine: (g) => { g.session = {}; } }
+  ],
+  /* Croquis : le skin fade avec ses réglages (hauteur mi par défaut, puis haute), et une coupe sans croquis. */
+  croquis: [
+    { nom: 'croquis', graine: (g) => { croquisSkinFade(g, null); } },
+    { nom: 'croquis-haut', graine: (g) => { croquisSkinFade(g, 'haut'); } },
+    { nom: 'croquis-indisponible', graine: (g) => { g.session['coupe-studio:session'].c = 'quiff'; } }
   ],
   personnalise: [
     { nom: 'personnalise' },
@@ -406,12 +421,16 @@ function auditDansLaPage() {
 
     if (dansSvg) {
       /* Tracés : couleur du thème, trait de 2. */
-      if (e.tagName.toLowerCase() !== 'svg' && !e.closest('defs')) {
+      /* Croquis (croquis.js) : un dessin technique, pas une icône. Traits fins permis (hachures, repères) ;
+         le masque (noir et blanc, jamais affiché) et le remplissage d'une ligne ou d'un groupe (jamais peint) ne comptent pas. */
+      const croquis = !!e.closest('.croquis-dessin');
+      if (e.tagName.toLowerCase() !== 'svg' && !e.closest('defs') && !(croquis && e.closest('mask'))) {
         ['fill', 'stroke'].forEach((p) => {
+          if (croquis && p === 'fill' && ['line', 'g'].indexOf(e.tagName.toLowerCase()) >= 0) return; // jamais peint
           const c = lireCouleur(s[p]);
           if (c && !dansPalette(c)) signaler('couleur hors thème (' + p + ')', e, s[p]);
         });
-        if (s.stroke !== 'none' && px(s.strokeWidth) !== 2) signaler('épaisseur de trait', e, s.strokeWidth);
+        if (!croquis && s.stroke !== 'none' && px(s.strokeWidth) !== 2) signaler('épaisseur de trait', e, s.strokeWidth);
       }
       return;
     }

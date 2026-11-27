@@ -289,6 +289,7 @@ try {
         <div class="blocs" id="zone-reglages"></div>
         <div class="pile" id="avertissements" aria-live="polite"></div>
         <div class="pile" id="reglages-secondaires">
+          <a class="btn-2" id="voir-croquis" href="#croquis" hidden>Voir le croquis</a>
           <a class="btn-2" id="vers-caracteristiques" href="#personnalise">Ajouter des caractéristiques</a>
           <button type="button" class="btn-2" id="supprimer-coupe" hidden>Supprimer cette coupe</button>
         </div>
@@ -298,6 +299,24 @@ try {
       <div class="colonne">
         <p id="resume-reglages" aria-live="polite"></p>
         <a class="btn" id="action-reglages" href="#resultat">Voir le résultat</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Croquis (coupe choisie, réglages actuels) ===== -->
+  <section class="ecran" id="ecran-croquis" aria-labelledby="titre-croquis" hidden>
+    <div class="defile">
+      <div class="colonne">
+        <header>
+          <h1 id="titre-croquis" tabindex="-1">Croquis</h1>
+          <p class="sous-titre" id="resume-croquis"></p>
+        </header>
+        <div class="blocs" id="contenu-croquis"></div>
+      </div>
+    </div>
+    <div class="actions">
+      <div class="colonne">
+        <a class="btn" href="#resultat" id="action-croquis">Essayer sur le client</a>
       </div>
     </div>
   </section>
@@ -503,6 +522,7 @@ try {
 <script src="retouche.js"></script>
 <script src="prompts.js"></script>
 <script src="config.js"></script>
+<script src="croquis.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

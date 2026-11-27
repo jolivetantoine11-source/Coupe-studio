@@ -215,7 +215,7 @@
     /* Propositions (PROMPTS.md, 0b) : 3 coupes pour ce client, en JSON. */
     propositions: [
       "You are an expert hairdresser and style consultant working in a [MODE] in France.",
-      "Analyze the client's personal style from the attached photos, if any (image 1: face close-up; image 2: full-length photo), and from the information below.",
+      "Analyze the client's personal style from the attached photos, if any (a face close-up and/or a full-length photo, in that order), and from the information below.",
       "Then propose the 3 haircuts that would suit this client best, inspired by current haircut trends and by what people with a similar style wear. You may search the web for current trends.",
       "Client profile: [PROFIL]",
       "What the client wants: [ENVIES]",

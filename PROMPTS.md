@@ -289,7 +289,7 @@ If a value cannot be seen on the photo, use null. Do not guess age, origin or an
 
 ## 0b. Propositions (après les questions)
 
-Ajouté le 19 novembre 2026 à la demande d'Antoine (parcours « Diagnostic d'abord », étape 3). Envoyé par l'appli au Worker (`/texte`, réponse JSON et recherche web demandées) quand le Worker est réglé et le code saisi ; les photos du client (visage, puis en pied si elle existe ; mise à jour du 27 novembre) sont jointes seulement si l'accord est coché. Sans Worker, ou en cas d'erreur : les propositions locales de l'appli (règles de la section 7 de CLAUDE.md).
+Ajouté le 19 novembre 2026 à la demande d'Antoine (parcours « Diagnostic d'abord », étape 3). Envoyé par l'appli au Worker (`/texte`, réponse JSON et recherche web demandées) quand le Worker est réglé et le code saisi ; les photos du client sont jointes seulement si l'accord est coché : le visage puis la photo en pied, ou l'une des deux seule (mise à jour du 27 novembre). Le verdict n'est gardé que si la photo du visage est partie. Sans Worker, ou en cas d'erreur : les propositions locales de l'appli (règles de la section 7 de CLAUDE.md).
 
 Repères remplis par l'appli :
 - [MODE] : `barbershop` (barber), `hair salon` (salon), `hair salon or barbershop` (thème neutre).
@@ -303,7 +303,7 @@ Réponse attendue : un tableau JSON de 3 objets `{ id, nom, ligne, description_e
 
 ```text
 You are an expert hairdresser and style consultant working in a [MODE] in France.
-Analyze the client's personal style from the attached photos, if any (image 1: face close-up; image 2: full-length photo), and from the information below.
+Analyze the client's personal style from the attached photos, if any (a face close-up and/or a full-length photo, in that order), and from the information below.
 Then propose the 3 haircuts that would suit this client best, inspired by current haircut trends and by what people with a similar style wear. You may search the web for current trends.
 Client profile: [PROFIL]
 What the client wants: [ENVIES]

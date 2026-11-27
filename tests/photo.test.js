@@ -255,7 +255,7 @@ const PROFIL_VIDE = { texture: null, visage: null, front: null, longueur: null, 
   await page.click('#action-questions');
   await page.waitForFunction(() => document.querySelector('#etat-propositions').hidden);
   const props = recues[recues.length - 1].corps;
-  verifier('propositions : les 2 photos et le style partent aussi', [props.photos.length, props.prompt.includes('style (in French): Veste en cuir, bottines, silhouette élancée.'), props.prompt.includes('image 1: face close-up; image 2: full-length photo')], [2, true, true]);
+  verifier('propositions : les 2 photos et le style partent aussi', [props.photos.length, props.prompt.includes('style (in French): Veste en cuir, bottines, silhouette élancée.'), props.prompt.includes('a face close-up and/or a full-length photo, in that order')], [2, true, true]);
   await page.goBack(); await page.goBack(); await page.goBack();
   verifier('retour jusqu’à la photo en pied : photo et case gardées', [await ecran(page), await page.isVisible('#apercu-pied'), await page.isChecked('#consentement-pied')], ['pied', true, true]);
   const n1 = recues.length;
@@ -284,6 +284,28 @@ const PROFIL_VIDE = { texture: null, visage: null, front: null, longueur: null, 
   verifier('sans photo en pied : seule la photo du visage part', recues[recues.length - 1].corps.photos.length, 1);
   await page.goBack(); await page.goBack();
   verifier('retour sur l’écran en pied : la même case, cochée', await page.isChecked('#consentement-pied'), true);
+  await contexte.close();
+
+  console.log('4f. Photo en pied seule (visage passé) : elle part aux propositions, sans verdict');
+  ({ contexte, page } = await ouvrir(true, 'salon-test'));
+  await page.click('#action-accueil');
+  await page.check('#consentement-pied');
+  await page.setInputFiles('#fichier-pied', { name: 'pied.jpg', mimeType: 'image/jpeg', buffer: await dessinVertical() });
+  await page.waitForFunction(() => !!window.CoupeStudio.v2.pied);
+  await page.click('#action-pied');
+  const avantSeule = recues.length;
+  await page.click('#passer-photo');
+  verifier('sans photo du visage : pas de pré-diagnostic', [await ecran(page), recues.length - avantSeule], ['questions', 0]);
+  reponse = { statut: 200, corps: { texte: JSON.stringify([
+    { id: 'quiff', nom: 'Quiff', ligne: '', description_en: '', pourquoi: 'Allure soignée.', verdict: 'faisable', mois: null, technique: null, raison: 'Longueur suffisante.' },
+    { id: 'crew-cut', nom: 'Crew cut', ligne: '', description_en: '', pourquoi: 'Simple.', verdict: 'faisable', mois: null, technique: null, raison: 'Rien à attendre.' },
+    { id: 'buzz-cut', nom: 'Buzz cut', ligne: '', description_en: '', pourquoi: 'Net.', verdict: 'faisable', mois: null, technique: null, raison: 'Rien à attendre.' }
+  ]) } };
+  await page.click('#action-questions');
+  await page.waitForFunction(() => document.querySelector('#etat-propositions').hidden);
+  const seule = recues[recues.length - 1].corps;
+  verifier('propositions : la photo en pied part seule', [recues.length - avantSeule, seule.photos.map(tailleJpeg)], [1, ['768x1024']]);
+  verifier('pas de verdict sans la photo du visage', [await A(page, () => window.CoupeStudio.etat.propositions.liste.map((x) => !!x.verdict)), await page.$$eval('[data-verdict]', (b) => b.length)], [[false, false, false], 0]);
   await contexte.close();
 
   console.log('4e. Sans Worker : écran en pied sans case d’accord, rien n’est envoyé');

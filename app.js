@@ -55,7 +55,7 @@
      Changer de page (en avant ou en arrière) ne le modifie jamais :
      seul « Nouveau client » le remet à zéro.
      =================================================================== */
-  var ECRANS = ['accueil', 'pied', 'photo', 'questions', 'propositions', 'choix', 'catalogue', 'reglages', 'personnalise', 'resultat', 'fond', 'retouche', 'retouche-ia'];
+  var ECRANS = ['accueil', 'pied', 'photo', 'questions', 'propositions', 'choix', 'catalogue', 'reglages', 'croquis', 'personnalise', 'resultat', 'fond', 'retouche', 'retouche-ia'];
 
   var QUESTIONS = [
     { id: 'texture', nom: 'Texture', options: [['lisses', 'Lisses'], ['ondules', 'Ondulés'], ['boucles', 'Bouclés'], ['crepus', 'Crépus']] },
@@ -811,6 +811,7 @@
   function parent(ecran) {
     var x = creation();
     switch (ecran) {
+      case 'croquis': return 'reglages';
       case 'pied': return 'accueil';
       case 'photo': return 'pied';
       case 'questions': return 'photo';
@@ -1329,10 +1330,12 @@
     if (!v2Active()) { poserPropositions(cle, 'local', completerPropositions([]), ''); return; }
     propsEnCours = cle;
     var jeton = ++propsJeton;
-    /* Les photos ne partent qu'avec l'accord : le visage (image 1), puis la photo en pied (image 2) s'il y en a une. */
-    var photosJointes = v2.selfie && v2.consentement ? [v2.selfie].concat(v2.pied ? [v2.pied] : []) : [];
+    /* Les photos ne partent qu'avec l'accord : le visage puis la photo en pied, ou l'une des deux seule.
+       Le verdict de faisabilité se juge sur le visage : il n'est gardé que si la photo du visage part. */
+    var photosJointes = v2.consentement ? [v2.selfie, v2.pied].filter(Boolean) : [];
+    var avecVisage = !!(v2.consentement && v2.selfie);
     genererTexte(photosJointes, P.propositions(reperesPropositions()), { json: true, recherche: true }).then(function (reponse) {
-      var liste = lirePropositionsIa(reponse.texte, photosJointes.length > 0);
+      var liste = lirePropositionsIa(reponse.texte, avecVisage);
       if (!liste || !liste.length) throw erreurV2('REFUS');
       return liste;
     }).then(function (liste) {
@@ -1427,8 +1430,11 @@
         details ? el('p', { 'class': 'discret', texte: 'Détails : ' + details }) : null
       ]),
       el('div', { 'class': 'pile' }, [
-        el('button', { type: 'button', 'class': 'btn-2', id: 'croquis', disabled: true, 'aria-describedby': 'bientot-croquis', texte: 'Croquis' }),
-        el('p', { 'class': 'legende', id: 'bientot-croquis', texte: 'Bientôt' })
+        /* « Croquis » : actif si croquis.js sait dessiner cette coupe, sinon « Bientôt ». */
+        croquisDisponible(etat.coupe)
+          ? el('a', { 'class': 'btn-2', href: '#croquis', id: 'bouton-croquis', texte: 'Croquis' })
+          : el('button', { type: 'button', 'class': 'btn-2', id: 'bouton-croquis', disabled: true, 'aria-describedby': 'bientot-croquis', texte: 'Croquis' }),
+        croquisDisponible(etat.coupe) ? null : el('p', { 'class': 'legende', id: 'bientot-croquis', texte: 'Bientôt' })
       ]),
       el('a', { 'class': 'btn-2', href: '#resultat', id: 'essayer-client', texte: 'Essayer sur le client' })
     ]));
@@ -1480,6 +1486,67 @@
     RENDUS.propositions();
     $('#titre-proposition').focus();
   });
+
+  /* ===================================================================
+     Croquis (27 novembre) : croquis technique de la coupe choisie, avec ses réglages actuels.
+     Le dessin vient de croquis.js (fourni par Antoine) : CROQUIS.disponible(coupe), CROQUIS.creer(coupe, reglages).
+     Sans croquis.js, ou s'il échoue, l'appli marche : « Croquis » reste « Bientôt ».
+     =================================================================== */
+  function croquisDisponible(coupe) {
+    var K = window.CROQUIS;
+    if (!coupe || !K || typeof K.disponible !== 'function') return false;
+    try { return !!K.disponible(coupe); } catch (e) { return false; }
+  }
+
+  /* Le SVG du croquis, lu par l'analyseur HTML (qui n'exécute rien et tolère un attribut en double,
+     ce que fait croquis.js pour « fill » sur les textes), puis inséré sans rien d'exécutable. */
+  function dessinSvg(texte) {
+    var doc;
+    try { doc = new DOMParser().parseFromString('<!doctype html><body>' + String(texte || ''), 'text/html'); } catch (e) { return null; }
+    var racine = doc && doc.body && doc.body.firstElementChild;
+    if (!racine || !(racine instanceof window.SVGSVGElement)) return null;
+    Array.prototype.slice.call(racine.querySelectorAll('script, foreignObject, iframe, a')).forEach(function (n) { n.parentNode.removeChild(n); });
+    [racine].concat(Array.prototype.slice.call(racine.querySelectorAll('*'))).forEach(function (n) {
+      Array.prototype.slice.call(n.attributes).forEach(function (at) {
+        var nom = at.name.toLowerCase();
+        if (nom.indexOf('on') === 0 || ((nom === 'href' || nom === 'xlink:href') && !/^#/.test(at.value))) n.removeAttribute(at.name);
+      });
+    });
+    return document.importNode(racine, true);
+  }
+
+  RENDUS.croquis = function () {
+    var zone = $('#contenu-croquis');
+    vider(zone);
+    var c = null;
+    if (croquisDisponible(etat.coupe)) {
+      try { c = window.CROQUIS.creer(etat.coupe, etat.reglages); } catch (e) { c = null; }
+    }
+    $('#titre-croquis').textContent = c ? c.titre : 'Croquis';
+    $('#resume-croquis').textContent = c ? c.resume : 'Pas de croquis pour cette coupe.';
+    if (!c) return;
+    zone.appendChild(el('div', { 'class': 'croquis-vues' }, (c.vues || []).map(function (v) {
+      var dessin = dessinSvg(v.svg);
+      return el('figure', { 'class': 'carte croquis-vue' }, [
+        dessin ? el('div', { 'class': 'croquis-dessin' }, [dessin]) : null,
+        el('figcaption', { 'class': 'legende', texte: v.nom })
+      ]);
+    })));
+    zone.appendChild(el('div', {}, [
+      el('h2', { texte: 'Paliers' }),
+      el('table', { 'class': 'paliers' }, [
+        el('thead', {}, [el('tr', {}, [el('th', { scope: 'col', texte: 'Palier' }), el('th', { scope: 'col', texte: 'Longueur' })])]),
+        el('tbody', {}, (c.legende || []).map(function (l) { return el('tr', {}, [el('td', { texte: l.palier }), el('td', { texte: l.mm })]); }))
+      ])
+    ]));
+    zone.appendChild(el('div', {}, [
+      el('h2', { texte: 'Étapes' }),
+      el('ol', { 'class': 'etapes-croquis' }, (c.etapes || []).map(function (e) {
+        return el('li', {}, [el('b', { texte: e.titre }), el('span', { texte: e.texte })]);
+      }))
+    ]));
+    if (c.aValider) zone.appendChild(alerte('À valider', c.aValider));
+  };
 
   /* ---- Avertissements (CLAUDE.md, section 7) ---- */
   var RANG_LONGUEUR = { courte: 0, moyenne: 1, longue: 2 };
@@ -1825,6 +1892,7 @@
     $('#zone-reglages').hidden = vide;
     $('#avertissements').hidden = vide;
     $('#reglages-secondaires').hidden = vide;
+    $('#voir-croquis').hidden = vide || !croquisDisponible(etat.coupe);
     $('#resume-reglages').hidden = vide;
     var action = $('#action-reglages');
     action.textContent = vide ? 'Choisir une coupe' : 'Voir le résultat';
@@ -3197,6 +3265,7 @@
     v2: v2,
     v2Active: v2Active,
     ENVIES: ENVIES,
+    croquisDisponible: croquisDisponible,
     lirePropositionsIa: lirePropositionsIa,
     reperesPropositions: reperesPropositions,
     lireProfilIa: lireProfilIa,

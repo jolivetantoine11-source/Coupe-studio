@@ -4,6 +4,8 @@
 
 **Règle de réponse (demande d'Antoine du 20 novembre)** : chaque réponse à Antoine se termine par le lien du site : https://jolivetantoine11-source.github.io/Coupe-studio/
 
+Mise à jour « Croquis » (27 novembre) : écran Croquis (vues de profil et de dos, paliers, étapes) dessiné par `croquis.js` d'Antoine, pour le skin fade seulement ; « Croquis » actif dans Propositions et « Voir le croquis » dans Réglages quand la coupe a un croquis. La photo en pied part aux propositions même sans photo du visage (si accord) ; le verdict n'est gardé qu'avec la photo du visage (sections 3, 4, 4.2b, 4.5, 4.5b, 12 ; PROMPTS.md, 0b).
+
 Mise à jour « 2 photos » (27 novembre) : Diagnostic · Photo en pied (facultative, case d'accord en tête), puis Photo du visage ; les 2 photos partent dans le même pré-diagnostic et dans les propositions ; le style se lit sur la photo en pied (sections 4, 4.1b, 12 ; PROMPTS.md, 0 et 0b).
 
 Mise à jour « 3 appels par client » (19 novembre) : les propositions de l'IA donnent aussi un verdict de faisabilité, qui préremplit l'étape Diagnostic de Résultat tant que la coupe ne change pas ; textes portés à 120 par jour et par code (sections 4.2b, 4.8, 12, 14 ; PROMPTS.md, 0b).
@@ -59,6 +61,7 @@ Vocabulaire : le mot « recette » n'apparaît plus nulle part dans l'appli. On 
   - `caracteristiques.js` : les caractéristiques du Catalogue personnalisé et leurs groupes exclusifs (section 13). Facile à compléter.
   - `fonds.js` : les retouches du Catalogue fond (section 8). Facile à compléter.
   - `retouche.js` : les retouches sans IA, calculées sur un canvas
+  - `croquis.js` : le croquis technique d'une coupe (fourni par Antoine, ajouté tel quel) : `CROQUIS.disponible(coupe)`, `CROQUIS.creer(coupe, reglages)`. Seul le skin fade est dessiné.
   - `config.js` : l'adresse du Worker (V2), en place depuis le 16 novembre. Vide = retour à la V1. Jamais de clé ni de code d'accès ici.
   - `worker/` : le Worker Cloudflare de la V2 (`src/index.js`, `wrangler.toml`, `test.mjs`). Les secrets `GEMINI_API_KEY` et `ACCES` sont dans Wrangler, jamais dans le dépôt.
   - `docs/V2-installation.md` : les étapes d'installation pour Antoine
@@ -88,6 +91,7 @@ Accueil
   → Diagnostic · Questions
   → Diagnostic · Propositions
       • « Valider ce choix », puis « Variantes » → Réglages (coupe choisie) → Résultat
+      • « Croquis » (si la coupe a un croquis) → Croquis → Résultat
       • « Essayer sur le client » → Résultat
       • « Voir les catalogues » → Que veux-tu faire ?
         • Catalogue coupe → Réglages → Résultat
@@ -95,7 +99,7 @@ Accueil
         • Catalogue fond → Retouches sans IA / Retouches IA
 ```
 
-Depuis Réglages, le lien « Ajouter des caractéristiques » ouvre le Catalogue personnalisé avec la coupe gardée.
+Depuis Réglages, le lien « Ajouter des caractéristiques » ouvre le Catalogue personnalisé avec la coupe gardée, et « Voir le croquis » (si la coupe a un croquis) ouvre l'écran Croquis.
 
 ### 4.0 Règles de navigation (toutes les pages)
 
@@ -145,13 +149,13 @@ Depuis Réglages, le lien « Ajouter des caractéristiques » ouvre le Catalogue
 
 ### 4.2b Diagnostic · Propositions (étape 3, 19 novembre)
 - Libellé « Diagnostic », titre « Propositions », sous-titre « 3 coupes pour ce client. Choisis-en une. ».
-- **Avec le Worker et le code** : prompt « propositions » (PROMPTS.md, 0b) envoyé à `/texte` avec `json: true` et `recherche: true` (recherche web de Gemini). Les photos partent seulement si l'accord est coché : le visage (image 1), puis la photo en pied (image 2) s'il y en a une ; sans photo du visage, aucune photo. Pendant la demande : « Recherche des propositions… Cela peut prendre 30 secondes. », pas de cartes, « Valider ce choix » ne fait rien.
+- **Avec le Worker et le code** : prompt « propositions » (PROMPTS.md, 0b) envoyé à `/texte` avec `json: true` et `recherche: true` (recherche web de Gemini). Les photos partent seulement si l'accord est coché : le visage puis la photo en pied, ou l'une des deux seule (27 novembre : la photo en pied part aussi sans photo du visage). Pendant la demande : « Recherche des propositions… Cela peut prendre 30 secondes. », pas de cartes, « Valider ce choix » ne fait rien.
 - **Réponse de l'IA** : 3 objets `{ id, nom, ligne, description_en, pourquoi }`. Un `id` du catalogue du mode garde le nom et la ligne du catalogue et le « pourquoi » de l'IA ; `id: null` avec nom et description anglaise devient une coupe hors catalogue (badge « Hors catalogue »), gérée comme une coupe ajoutée (`perso`, mode de l'accueil ou de la fiche), sans être ajoutée au catalogue du téléphone. Un id inventé, une coupe incomplète ou un doublon sont écartés ; tête chauve ou rasée : seules les coupes du catalogue sans longueur (buzz cut) sont gardées. Il manque des coupes : complétées par les conseils de l'appli.
 - **Sans Worker, ou en cas d'erreur, de quota ou de réponse illisible** : les 3 coupes conseillées par les règles de l'appli (section 7), chacune avec « Convient à : visage rond, cheveux bouclés. » (les règles qui la favorisent) ou « Parmi les coupes les plus demandées. ». En cas d'erreur, un avertissement au-dessus : « Propositions de l'IA indisponibles : <raison>. Voici les conseils de l'appli. ».
 - Les propositions sont gardées dans l'état du client (sessionStorage) : retour arrière et rechargement ne les redemandent pas. Elles sont redemandées si le mode, le profil, les 3 réponses ou la V2 (Worker et code) changent ; le choix repart alors de zéro, mais la coupe déjà choisie n'est jamais effacée.
-- **Verdict de faisabilité** (« 3 appels par client ») : chaque proposition de l'IA porte `verdict` (`faisable`, `apres_pousse`, `avec_technique`), `mois`, `technique`, `raison`, gardés seulement si la photo a été envoyée. Sur la carte : badge « Faisable », ou avertissement court « Après 4 mois de pousse » / « Avec lissage » ; sur la carte agrandie, la raison en plus. Les propositions locales n'ont pas de verdict.
+- **Verdict de faisabilité** (« 3 appels par client ») : chaque proposition de l'IA porte `verdict` (`faisable`, `apres_pousse`, `avec_technique`), `mois`, `technique`, `raison`, gardés seulement si la photo du visage a été envoyée. Sur la carte : badge « Faisable », ou avertissement court « Après 4 mois de pousse » / « Avec lissage » ; sur la carte agrandie, la raison en plus. Les propositions locales n'ont pas de verdict.
 - **3 cartes** (carte de coupe : badge, nom, ligne, pourquoi, verdict), une seule sélectionnable (bordure `selection`). Bouton principal « Valider ce choix » (sans choix : « Choisis une proposition. »).
-- **Après validation** : la proposition devient la coupe du client. Sa carte s'agrandit (nom, ligne, pourquoi, « Détails : » = le résumé de la coupe), avec « Croquis » (désactivé, « Bientôt ») et le lien « Essayer sur le client » (Résultat). Les 2 autres se replient en lignes avec « Changer » (retour aux 3 cartes, celle-ci choisie). Le bouton principal devient « Variantes » : Réglages, coupe déjà choisie.
+- **Après validation** : la proposition devient la coupe du client. Sa carte s'agrandit (nom, ligne, pourquoi, « Détails : » = le résumé de la coupe), avec « Croquis » (actif si la coupe a un croquis, section 4.5b ; sinon désactivé, « Bientôt ») et le lien « Essayer sur le client » (Résultat). Les 2 autres se replient en lignes avec « Changer » (retour aux 3 cartes, celle-ci choisie). Le bouton principal devient « Variantes » : Réglages, coupe déjà choisie.
 - Bouton secondaire « Voir les catalogues » : Que veux-tu faire ? (Catalogue coupe, Catalogue personnalisé, Catalogue fond).
 
 ### 4.3 Que veux-tu faire ?
@@ -174,6 +178,13 @@ Trois gros boutons : « Catalogue coupe », « Catalogue personnalisé », « Ca
 - Un résumé en une ligne en bas, mis à jour en direct, dans l'ordre des zones (ex. « Skin fade, sabot 0,5, dessus 5 cm, barbe entretenue »).
 - Lien « Ajouter des caractéristiques » (secondaire) vers le Catalogue personnalisé, coupe gardée.
 - Bouton principal « Voir le résultat ».
+
+### 4.5b Croquis (27 novembre)
+- Croquis technique de la coupe choisie, avec ses réglages actuels (hauteur, sabot du bas, côtés, dessus). Le dessin vient de `croquis.js` (Antoine) ; seul le skin fade en a un (`CROQUIS.disponible`).
+- Titre « Croquis · <coupe> », résumé en sous-titre ; 2 vues (Profil, Dos) côte à côte, empilées sous 600 px ; tableau « Paliers » (palier, longueur) ; « Étapes » numérotées ; « À valider » dans un avertissement (« Repères et étapes à valider par un barber expérimenté. »).
+- Bouton principal « Essayer sur le client » : Résultat. Retour : l'écran d'où l'on vient (Réglages ou Propositions), réglages gardés ; sans historique, Réglages.
+- Ouvert sans coupe dessinable : « Pas de croquis pour cette coupe. »
+- Le SVG de `croquis.js` est lu par l'analyseur HTML (il tolère l'attribut `fill` en double des textes), sans script, gestionnaire d'événement ni lien externe.
 
 ### 4.6 Catalogue personnalisé
 Magazine de caractéristiques (section 13), en cartes texte comme le Catalogue coupe (nom seul, plus de pictogrammes), par catégorie. Sélection multiple.
@@ -437,7 +448,7 @@ Ce prompt n'a toujours pas été testé : le signaler à Antoine. Les combinaiso
 3. Construire **une page à la fois**, dans l'ordre du parcours : Accueil, Profil client, Que veux-tu faire ?, Catalogue coupe, Réglages, Catalogue personnalisé, Résultat, Catalogue fond, Retouches sans IA, Retouches IA. Ne pas passer à la suivante avant que la page soit conforme.
 4. Après chaque page : captures Playwright à 390 px et 1280 px de large, dans les 3 thèmes. Corriger débordements, espacements, textes coupés.
 5. **Relecture adverse** : avant de déclarer une page finie, une seconde passe (ou un sous-agent) cherche les écarts à `DESIGN.md` : couleur hors liste, espacement hors multiples de 8, taille de texte hors échelle, ombre, dégradé, nouveau style de bouton.
-5b. **Tests du parcours « Diagnostic d'abord » et de la V2** : `node tests/propositions.test.js` (écran Propositions : demande à l'IA, coupe hors catalogue, coupes impossibles, erreurs et repli local, choix, agrandissement, « Changer », les 3 sorties, retour, rechargement), `node tests/questions.test.js` (écran Diagnostic · Questions : profil compact ou résumé corrigeable, 3 questions, sorties, retour, Nouveau client), `node tests/photo.test.js` (écran Diagnostic · Photo, pré-diagnostic, erreurs, « Passer », sans Worker), `node worker/test.mjs` (le Worker seul : origine, code, quota, erreurs, rien dans les journaux) et `node tests/v2.test.js` (parcours complet dans l'appli avec le vrai code du Worker et un Google simulé). La section L de `tests/parcours.test.js` vérifie que la V1 est intacte sans Worker.
+5b. **Tests du parcours « Diagnostic d'abord » et de la V2** : `node tests/propositions.test.js` (écran Propositions : demande à l'IA, coupe hors catalogue, coupes impossibles, erreurs et repli local, choix, agrandissement, « Changer », les 3 sorties, retour, rechargement), `node tests/croquis.test.js` (écran Croquis : boutons, contenu, hauteur qui change le dessin, 390 px, retour), `node tests/questions.test.js` (écran Diagnostic · Questions : profil compact ou résumé corrigeable, 3 questions, sorties, retour, Nouveau client), `node tests/photo.test.js` (écran Diagnostic · Photo, pré-diagnostic, erreurs, « Passer », sans Worker), `node worker/test.mjs` (le Worker seul : origine, code, quota, erreurs, rien dans les journaux) et `node tests/v2.test.js` (parcours complet dans l'appli avec le vrai code du Worker et un Google simulé). La section L de `tests/parcours.test.js` vérifie que la V1 est intacte sans Worker.
 6. **Test des prompts** : un test compare le texte de `prompts.js` aux blocs de `PROMPTS.md` (dont le diagnostic salon, vérifié comme le diagnostic barber avec les 4 seuls remplacements validés) et de la section 8 (mot pour mot, hors `[COUPE]`/`[FOND]`). Il doit passer avant toute livraison.
 7. **Test de contraste** : un script vérifie que chaque paire texte/fond des 3 thèmes atteint 4,5:1.
 8. **Test des contradictions** : pour chaque paire d'un même groupe exclusif (et chaque réglage remplacé par une caractéristique), le prompt final ne contient qu'une seule des deux consignes.
@@ -548,7 +559,12 @@ Décidé par Antoine (27 novembre, « 2 photos ») :
 - Une seule case d'accord, texte au pluriel, sur le 1er écran avant toute photo ; après « Passer », sur l'écran visage.
 - Les 2 photos dans le même pré-diagnostic ; prompt modifié (images 1 et 2, style sur la photo en pied) ; les 2 photos et le style aux propositions (ligne du prompt ajustée).
 
+Décidé par Antoine (27 novembre, « Croquis ») :
+- Écran Croquis avec `croquis.js` ajouté tel quel ; « Croquis » actif dans Propositions et « Voir le croquis » dans Réglages si la coupe a un croquis.
+- Propositions : la photo en pied part même sans photo du visage (si accord) ; ligne du prompt « a face close-up and/or a full-length photo, in that order » ; verdict gardé seulement avec la photo du visage.
+
 Choix faits par Claude, à confirmer :
+- **Croquis** : sans historique, le retour mène à Réglages ; le dessin est lu par l'analyseur HTML (croquis.js écrit `fill` deux fois sur ses textes, ce que l'analyseur SVG refuse) ; les repères du dessin (10,5 et 11) sont hors de l'échelle de texte, comme une image.
 - **2 photos** : case cochée sur l'écran en pied → pas de case sur l'écran visage (même après « Passer ») ; photo en pied prise sans cocher → la case s'affiche sur l'écran visage ; photo en pied sans photo du visage → pas de pré-diagnostic ; une nouvelle photo en pied n'efface pas les résultats de Résultat (elle n'y sert pas).
 - **Verdict** : badge « Faisable » (style badge), « Après N mois de pousse » et « Avec <technique> » en avertissement court ; `mois` et `technique` ignorés s'ils ne vont pas avec le verdict ; pas de verdict sans photo envoyée ; la règle « au plus 1 apres_pousse » est laissée au prompt (l'appli ne l'impose pas).
 - **Diagnostic · Propositions** : la validation choisit déjà la coupe (pour « Essayer sur le client ») ; « Valider ce choix » reste actif sans choix et le demande ; les propositions incomplètes sont complétées par les conseils locaux ; un référentiel à part pour les propositions (`TEXTES.referentielPropositions`), vide ; le profil et les réponses partent en anglais, le style et la remarque en français ; le Worker accepte un `/texte` sans photo ; si Google refuse la recherche web avec une réponse JSON (préversion), le Worker refait la demande sans recherche ; les liens et sources de la recherche web ne sont jamais affichés.
